@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  passwordHash String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  profile      LearningProfile?
+  conversations Conversation[]
+  vocabulary   VocabularyItem[]
+}
+
+model LearningProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nativeLanguage String   @default("pt") // código ISO 639-1; voz usa BCP-47 do catálogo
+  targetLanguage String   @default("en")
+  level          String   @default("A1") // A1..C1
+  goal           String   @default("conversacao")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Conversation {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title          String
+  scenario       String    @default("livre")
+  nativeLanguage String
+  targetLanguage String
+  level          String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  messages       Message[]
+
+  @@index([userId, updatedAt])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String // "user" | "assistant"
+  content        String       @db.Text
+  // Na mensagem do aluno: correção sugerida (ou null).
+  // Na mensagem do tutor: tradução para a língua nativa (ou null).
+  correction     String?      @db.Text
+  translation    String?      @db.Text
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model VocabularyItem {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  term           String
+  translation    String
+  language       String // língua do termo (ISO 639-1)
+  example        String?   @db.Text
+  // Revisão espaçada básica
+  nextReviewAt   DateTime  @default(now())
+  reviewCount    Int       @default(0)
+  knownCount     Int       @default(0)
+  lastReviewedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([userId, term, language])
+  @@index([userId, nextReviewAt])
+}
