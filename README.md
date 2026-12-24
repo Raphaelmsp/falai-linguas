@@ -64,6 +64,34 @@ AI_MODEL="gpt-4o-mini"
 O servidor pede à IA um JSON com `reply`, `correction`, `translation` e até 3 itens de
 `vocabulary`. Se a chamada falhar, o app cai para o tutor demo em vez de quebrar a conversa.
 
+## Rodar local (PC) e depois na VM
+
+Local, com Docker para o MySQL (porta 3307 para não conflitar com um MySQL já instalado):
+
+```bash
+git clone https://github.com/Raphaelmsp/falai-linguas.git
+cd falai-linguas
+docker compose up -d
+npm install
+```
+
+Crie o `.env` a partir do `.env.example` com, para o banco local acima:
+`DATABASE_URL="mysql://falai:falai_local@localhost:3307/falai_linguas"` e um
+`AUTH_SECRET` longo e aleatório. Depois:
+
+```bash
+npx prisma migrate dev
+npm run dev
+```
+
+Abra http://localhost:3000 (microfone funciona em localhost no Chrome/Edge).
+Sem Docker, use qualquer MySQL 8 local e ajuste a `DATABASE_URL`.
+
+Na VM, o mesmo código sobe isolado dos outros sistemas: pasta própria
+(`~/falai-linguas`), banco e usuário MySQL próprios, `.env` próprio, processo
+pm2 próprio em porta livre (ex.: 3003) e túnel Cloudflare próprio se quiser
+acesso externo — sem expor a porta 3306 e sem tocar nos outros apps.
+
 ## Deploy de teste: Vercel + TiDB Cloud Starter
 
 1. Crie uma instância **TiDB Cloud Starter** (grátis) e, em **Connect**, escolha

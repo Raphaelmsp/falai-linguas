@@ -1,0 +1,23 @@
+# MySQL só para desenvolvimento local. Não use estas senhas em produção/VM.
+services:
+  db:
+    image: mysql:8.0
+    container_name: falai-linguas-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: falai_linguas
+      MYSQL_USER: falai
+      MYSQL_PASSWORD: falai_local
+      MYSQL_ROOT_PASSWORD: falai_root_local
+    ports:
+      - "3307:3306"
+    volumes:
+      - falai_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  falai_db_data:
